@@ -29,21 +29,13 @@ trait S3ContentsFileControllerTrait
         $S3 = new S3();
         $fileObject = $S3->download($filepath);
         $fileBody = (string)$fileObject['Body'];
-        $topath = Configure::read('ContentsFile.Setting.S3.workingDir') . $filename;
-        $fp = fopen($topath, 'w');
-        fwrite($fp, $fileBody);
-        fclose($fp);
 
         // ファイルの出力
-        $this->response = $this->response->withHeader('Content-Length', filesize($topath));
-        $fileContentType = $this->getMimeType($topath);
+        // 一時ファイルを経由すると、長いファイル名や同名の同時ダウンロードで失敗するため直接返す
+        $this->response = $this->response->withHeader('Content-Length', (string)strlen($fileBody));
+        $fileContentType = $this->getMimeType($filename);
         $this->response = $this->response->withType($fileContentType);
-        $fp = fopen($topath, 'r');
-        $body = fread($fp, filesize($topath));
-        fclose($fp);
-        $this->response->getBody()->write($body);
-        // サーバー上にファイルを残しておく必要がないので削除する
-        unlink($topath);
+        $this->response->getBody()->write($fileBody);
     }
 
     /**
